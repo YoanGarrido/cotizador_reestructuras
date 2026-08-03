@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>Acceso | Cotizador de reestructuras</title>
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <style>
+    :root {
+      --navy: #133b73;
+      --blue: #236eb6;
+      --gold: #f6a800;
+      --surface: #ffffff;
+      --bg: #eef3f8;
+      --text: #172033;
+      --muted: #667085;
+      --danger: #b42318;
+      --border: #d0d5dd;
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 10%, rgba(246,168,0,.18), transparent 28rem),
+        linear-gradient(135deg, #e9f1fa 0%, #f8fafc 55%, #eef3f8 100%);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .login-card {
+      width: min(100%, 430px);
+      background: rgba(255,255,255,.96);
+      border: 1px solid rgba(19,59,115,.15);
+      border-radius: 20px;
+      box-shadow: 0 24px 70px rgba(16,40,72,.16);
+      overflow: hidden;
+    }
+    .brand {
+      padding: 30px 30px 18px;
+      text-align: center;
+      border-bottom: 1px solid #eaecf0;
+    }
+    .brand img {
+      width: min(100%, 320px);
+      height: auto;
+    }
+    .brand h1 {
+      margin: 22px 0 7px;
+      font-size: clamp(1.35rem, 4vw, 1.75rem);
+      color: var(--navy);
+    }
+    .brand p { margin: 0; color: var(--muted); line-height: 1.5; }
+    form { padding: 26px 30px 30px; }
+    label { display: block; font-weight: 700; margin-bottom: 8px; color: var(--navy); }
+    input {
+      width: 100%;
+      min-height: 48px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    input:focus { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(35,110,182,.12); }
+    button {
+      width: 100%;
+      min-height: 49px;
+      margin-top: 16px;
+      border: 0;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--navy), var(--blue));
+      color: white;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(19,59,115,.22);
+    }
+    button:disabled { opacity: .65; cursor: wait; }
+    .message {
+      min-height: 24px;
+      margin-top: 13px;
+      font-size: .92rem;
+      text-align: center;
+      color: var(--danger);
+    }
+    .security-note {
+      margin: 0 30px 26px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid #eaecf0;
+      color: var(--muted);
+      font-size: .82rem;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <main class="login-card" aria-labelledby="title">
+    <section class="brand">
+      <img src="/logo-rect.png" alt="Profuturo">
+      <h1 id="title">Cotizador de reestructuras</h1>
+      <p>Acceso exclusivo para personal autorizado.</p>
+    </section>
+
+    <form id="loginForm" autocomplete="off">
+      <label for="password">Contraseña de acceso</label>
+      <input id="password" name="password" type="password" required autocomplete="current-password" autofocus>
+      <button id="submitButton" type="submit">Ingresar</button>
+      <div id="message" class="message" role="alert" aria-live="polite"></div>
+    </form>
+
+    <p class="security-note">
+      La contraseña se valida en el servidor mediante variables privadas de Vercel; no está incluida en este archivo ni se guarda en el navegador.
+    </p>
+  </main>
+
+  <script>
+    const form = document.getElementById('loginForm');
+    const button = document.getElementById('submitButton');
+    const message = document.getElementById('message');
+
+    async function checkExistingSession() {
+      try {
+        const response = await fetch('/api/session', { cache: 'no-store' });
+        const data = await response.json();
+        if (data.authenticated) window.location.replace('/cotizador');
+      } catch {
+        // Se mantiene la pantalla de acceso si la verificación no responde.
+      }
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      message.textContent = '';
+      button.disabled = true;
+      button.textContent = 'Validando…';
+
+      try {
+        const response = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: document.getElementById('password').value }),
+        });
+        const data = await response.json();
+
+        if (!response.ok || !data.ok) {
+          throw new Error(data.message || 'No fue posible iniciar sesión.');
+        }
+
+        window.location.replace(data.redirect || '/cotizador');
+      } catch (error) {
+        message.textContent = error.message || 'No fue posible iniciar sesión.';
+        button.disabled = false;
+        button.textContent = 'Ingresar';
+      }
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('sesion') === 'expirada') {
+      message.textContent = 'La sesión expiró. Ingresa nuevamente.';
+    }
+
+    checkExistingSession();
+  </script>
+</body>
+</html>
